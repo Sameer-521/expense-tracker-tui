@@ -28,13 +28,23 @@ func main() {
 
 func runLoop() {
 	for {
-		input, err := cli.ReadCommand()
+		input, err := cli.ReadInput(">")
 		if err != nil {
 			fmt.Println(err)
 			break
 		}
 		cmd, args := cli.ParseInput(input)
 		fmt.Printf("cmd: %s, args: %v, argsLen: %d\n", cmd, args, len(args))
+
+		switch cmd {
+		case "add":
+			entry, err := cli.HandleAdd(args)
+			if err != nil {
+				fmt.Println(err)
+				continue
+			}
+			fmt.Println(entry.String())
+		}
 
 	}
 }
