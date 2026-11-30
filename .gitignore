@@ -1,3 +1,4 @@
 *.db
-./expense-tracker
-./exp
+
+expense-tracker
+exp
