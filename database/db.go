@@ -111,7 +111,7 @@ func SelectAllFilterByCategory(db *sql.DB, filters []string) ([]Record, error) {
 	query := `SELECT * FROM expenses`
 
 	if len(conditions) > 0 {
-		query += " WHERE " + strings.Join(conditions, " OR ")
+		query += " WHERE " + strings.Join(conditions, " OR ") + " ORDER BY id"
 	}
 
 	rows, err := db.QueryContext(ctx, query, args...)
@@ -134,7 +134,7 @@ func SelectAllFilterByCategory(db *sql.DB, filters []string) ([]Record, error) {
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, nil
+		return nil, err
 	}
 
 	return records, nil

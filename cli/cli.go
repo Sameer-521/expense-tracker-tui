@@ -56,7 +56,7 @@ func HandleAdd(db *sql.DB) (int64, error) {
 
 			huh.NewInput().
 				Title("Amount").
-				Prompt("₦").
+				Prompt("₦ ").
 				Value(&dummyAmount).
 				Validate(func(s string) error {
 					n, err := strconv.Atoi(s)
@@ -69,7 +69,7 @@ func HandleAdd(db *sql.DB) (int64, error) {
 				}),
 
 			huh.NewText().
-				CharLimit(400).
+				CharLimit(200).
 				Title("Note").
 				Value(&entry.Note),
 
