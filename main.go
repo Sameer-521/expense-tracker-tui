@@ -1,12 +1,17 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"log"
 
 	"expense-tracker/cli"
 	"expense-tracker/database"
+
+	"charm.land/huh/v2"
 )
+
+var action string
 
 func main() {
 	dbPath := "./store.db"
@@ -23,28 +28,49 @@ func main() {
 	fmt.Println("DB connection made")
 	defer db.Close()
 
-	runLoop()
+	runLoop(db)
 }
 
-func runLoop() {
-	for {
-		input, err := cli.ReadInput(">")
-		if err != nil {
-			fmt.Println(err)
-			break
-		}
-		cmd, args := cli.ParseInput(input)
-		fmt.Printf("cmd: %s, args: %v, argsLen: %d\n", cmd, args, len(args))
+func runLoop(db *sql.DB) {
+	running := true
 
-		switch cmd {
+	for running {
+		mainMenu := huh.NewForm(
+			huh.NewGroup(
+				huh.NewSelect[string]().Title("Choose action").
+					Options(
+						huh.NewOption("Add", "add"),
+						huh.NewOption("View Expenses", "view_expenses"),
+						huh.NewOption("View Spending Summary", "summary"),
+						huh.NewOption("Delete Expense", "delete"),
+						huh.NewOption("Exit", "exit"),
+					).Value(&action),
+			),
+		)
+		err := mainMenu.Run()
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		switch action {
 		case "add":
-			entry, err := cli.HandleAdd(args)
+			id, err := cli.HandleAdd(db)
 			if err != nil {
 				fmt.Println(err)
 				continue
 			}
-			fmt.Println(entry.String())
-		}
 
+			fmt.Printf("entry added successfully: id (%d)\n", id)
+		case "view_expenses":
+			_, err := cli.HandleViewExpenses(db)
+			if err != nil {
+				fmt.Println(err)
+				continue
+			}
+		case "summary":
+		case "delete":
+		case "exit":
+			running = false
+		}
 	}
 }

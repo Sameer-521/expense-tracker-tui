@@ -2,17 +2,28 @@
 package cli
 
 import (
-	"bufio"
+	"database/sql"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"strconv"
-	"strings"
-	"time"
 
+	"expense-tracker/database"
 	"expense-tracker/expenses"
+
+	"charm.land/huh/v2"
 )
+
+func populateCategories() []huh.Option[string] {
+	categoryOptions := make([]huh.Option[string], 0, len(expenses.AllowedCategories))
+	for _, ct := range expenses.AllowedCategories {
+		categoryOptions = append(categoryOptions, huh.NewOption(ct, ct))
+	}
+
+	return categoryOptions
+}
+
+var categoryOptions = populateCategories()
 
 func CreateStore(name string) error {
 	_, err := os.Stat(name)
@@ -32,84 +43,94 @@ func CreateStore(name string) error {
 	return nil
 }
 
-func ParseInput(input string) (string, []string) {
-	if input == "" {
-		return "", nil
-	}
-
-	words := strings.Split(input, " ")
-	if len(words) == 0 {
-		return "", nil
-	}
-
-	cmd := strings.ToLower(words[0])
-	args := make([]string, len(words[1:]))
-
-	i := 0
-	for _, word := range words[1:] {
-		trimmed := strings.TrimSpace(word)
-		if trimmed == "" {
-			continue
-		}
-		args[i] = strings.ToLower(trimmed)
-		i++
-	}
-
-	return cmd, args
-}
-
-func ReadInput(prompt string) (string, error) {
-	s := bufio.NewScanner(os.Stdin)
-
-	fmt.Printf("%s ", prompt)
-	if !s.Scan() {
-		if err := s.Err(); err != nil {
-			return "", err
-		} else {
-			// EOF
-			return "", io.EOF
-		}
-	}
-
-	input := strings.TrimSpace(s.Text())
-
-	return input, nil
-}
-
-func HandleAdd(args []string) (*expenses.Entry, error) {
+func HandleAdd(db *sql.DB) (int64, error) {
 	entry := &expenses.Entry{}
+	dummyAmount := ""
+	confirm := true
 
-	if len(args) < 2 {
-		return nil, errors.New("add: too few arguments, atleast 2 args expected")
+	menu := huh.NewForm(
+		huh.NewGroup(
+			huh.NewSelect[string]().Title("Category").Options(
+				categoryOptions...).
+				Value(&entry.Category),
+
+			huh.NewInput().
+				Title("Amount").
+				Prompt("₦").
+				Value(&dummyAmount).
+				Validate(func(s string) error {
+					n, err := strconv.Atoi(s)
+					if err != nil {
+						return err
+					}
+
+					entry.Amount = n
+					return nil
+				}),
+
+			huh.NewText().
+				CharLimit(400).
+				Title("Note").
+				Value(&entry.Note),
+
+			huh.NewConfirm().
+				Title("Are you sure?").
+				Affirmative("Yes!").
+				Negative("No.").
+				Value(&confirm),
+		),
+	)
+
+	err := menu.Run()
+	if err != nil {
+		return 0, err
 	}
 
-	if !strings.HasPrefix(args[0], "--") {
-		return nil, errors.New("add: first arguement must be [--category]")
+	if confirm {
+		id, err := database.AddEntry(db, entry)
+		if err != nil {
+			return 0, err
+		}
+		return id, nil
 	}
 
-	entry.Category = strings.TrimLeft(args[0], "-")
-	if entry.Category == "" {
-		return nil, errors.New("add: --category cannot be empty string")
+	return 0, errors.New("action aborted by user")
+}
+
+func HandleViewExpenses(db *sql.DB) ([]database.Record, error) {
+	filter := make([]string, 0, len(categoryOptions))
+	confirm := true
+
+	menu := huh.NewForm(
+		huh.NewGroup(
+			huh.NewMultiSelect[string]().
+				Title("Categories to filter by").
+				Options(categoryOptions...).
+				Value(&filter),
+
+			huh.NewConfirm().
+				Title("Are you sure?").
+				Affirmative("Yes!").
+				Negative("No.").
+				Value(&confirm),
+		),
+	)
+
+	err := menu.Run()
+	if err != nil {
+		return nil, err
 	}
 
-	for _, arg := range args[1:] {
-		val, err := strconv.Atoi(arg)
+	if confirm {
+		records, err := database.SelectAllFilterByCategory(db, filter)
 		if err != nil {
 			return nil, err
 		}
-
-		entry.Amount += val
-	}
-
-	note, err := ReadInput("add note? [leave blank if no]:")
-	if err != nil {
-		if !errors.Is(err, io.EOF) {
-			return nil, err
+		for _, r := range records {
+			fmt.Printf("%v\n", r)
 		}
+		return records, nil
 	}
-	entry.Note = note
 
-	entry.Date = time.Now().Format(time.DateOnly)
-
-	return entry, nil
+	return nil, errors.New("action aborted by user")
 }
