@@ -84,7 +84,7 @@ func HandleAdd(db *sql.DB) (int64, error) {
 				Negative("No.").
 				Value(&confirm),
 		),
-	)
+	).WithTheme(CustomTheme())
 
 	err := menu.Run()
 	if err != nil {
@@ -144,7 +144,7 @@ func HandleViewExpenses(db *sql.DB) ([]database.Record, error) {
 				Negative("No.").
 				Value(&confirm),
 		),
-	)
+	).WithTheme(CustomTheme())
 
 	err := menu.Run()
 	if err != nil {
@@ -189,4 +189,19 @@ func HandleViewExpenses(db *sql.DB) ([]database.Record, error) {
 	}
 
 	return nil, errors.New("action aborted by user")
+}
+
+func CustomTheme() huh.Theme {
+	return huh.ThemeFunc(func(isDark bool) *huh.Styles {
+		t := huh.ThemeCharm(false)
+
+		t.Focused.Base = t.Focused.Base.
+			Border(lipgloss.ThickBorder(), false, false, false, true).
+			BorderForeground(lipgloss.Color("#9ECE6A"))
+
+		t.Blurred.Base = t.Blurred.Base.
+			Border(lipgloss.NormalBorder(), false, false, false, true).
+			BorderForeground(lipgloss.Color("#3B4261"))
+		return t
+	})
 }

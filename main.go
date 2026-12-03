@@ -15,11 +15,14 @@ import (
 	"charm.land/huh/v2/spinner"
 )
 
+var (
+	styleSuccess   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Green)
+	mainTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Cyan).Underline(true)
+)
+
 func main() {
 	dbPath := "./store.db"
 	var db *sql.DB
-
-	styleSuccess := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Green)
 
 	actionInit := func() {
 		err := cli.CreateStore(dbPath)
@@ -46,8 +49,6 @@ func main() {
 
 	fmt.Println(styleSuccess.Render("DB connection made"))
 
-	s := styleSuccess.Foreground(lipgloss.Cyan).Underline(true)
-	fmt.Println(s.Render("Expense Tracker"))
 	defer db.Close()
 
 	runLoop(db)
@@ -55,21 +56,24 @@ func main() {
 
 func runLoop(db *sql.DB) {
 	var action string
-	running := true
 
+	running := true
 	for running {
 		mainMenu := huh.NewForm(
 			huh.NewGroup(
 				huh.NewSelect[string]().Title("Choose action").
 					Options(
-						huh.NewOption("Add", "add"),
+						huh.NewOption("Add New Expense", "add"),
 						huh.NewOption("View Expenses", "view_expenses"),
 						huh.NewOption("View Spending Summary", "summary"),
 						huh.NewOption("Delete Expense", "delete"),
+						huh.NewOption("Clear Screen", "clear"),
 						huh.NewOption("Exit", "exit"),
 					).Value(&action),
 			),
-		)
+		).WithTheme(cli.CustomTheme())
+
+		fmt.Println(mainTitleStyle.Render("Expense Tracker"))
 		err := mainMenu.Run()
 		if err != nil {
 			log.Fatal(err)
@@ -84,6 +88,7 @@ func runLoop(db *sql.DB) {
 			}
 
 			fmt.Printf("entry added successfully: id (%d)\n", id)
+
 		case "view_expenses":
 			_, err := cli.HandleViewExpenses(db)
 			if err != nil {
@@ -91,6 +96,10 @@ func runLoop(db *sql.DB) {
 				continue
 			}
 		case "summary":
+
+		case "clear":
+			fmt.Print("\033[H\033[2J")
+
 		case "delete":
 		case "exit":
 			running = false
