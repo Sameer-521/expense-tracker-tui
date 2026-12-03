@@ -102,6 +102,31 @@ func HandleAdd(db *sql.DB) (int64, error) {
 	return 0, errors.New("action aborted by user")
 }
 
+var (
+	headerStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#7AA2F7")).Bold(true).Align(lipgloss.Center)
+	iDColStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("#565F89"))
+	boaderStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#565F89"))
+
+	amountStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#9ECE6A")).Render
+	noteStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("#C0CAF5")).Render
+	dateStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("#737AA2")).Render
+)
+
+func categoryStyle(ct string) string {
+	switch ct {
+	case "food":
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#E0AF68")).Render(ct)
+	case "bills":
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#BB9AF7")).Render(ct)
+	case "transport":
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#7DCFFF")).Render(ct)
+	case "other":
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#FF9E64")).Render(ct)
+	default:
+		return lipgloss.NewStyle().Foreground(lipgloss.Color("#FFFFFF")).Render(ct)
+	}
+}
+
 func HandleViewExpenses(db *sql.DB) ([]database.Record, error) {
 	filter := make([]string, 0, len(categoryOptions))
 	confirm := true
@@ -138,10 +163,24 @@ func HandleViewExpenses(db *sql.DB) ([]database.Record, error) {
 
 		s := lipgloss.NewStyle().Foreground(lipgloss.Color("240")).Render
 
-		t := table.New().Headers("ID", "Amount", "Category", "Note", "Date")
+		t := table.New().
+			Border(lipgloss.NormalBorder()).
+			BorderStyle(boaderStyle).StyleFunc(func(row, col int) lipgloss.Style {
+			switch {
+			case row == table.HeaderRow:
+				return headerStyle
+			case col == 0:
+				return iDColStyle
+			default:
+				return lipgloss.NewStyle()
+			}
+		}).
+			Headers("ID", "Amount",
+				"Category", "Note", "Date")
 
 		for _, r := range records {
-			t.Row(s(fmt.Sprint(r.ID)), s(fmt.Sprint(r.Amount)), s(r.Category), s(r.Note), s(r.Date))
+			t.Row(s(fmt.Sprint(r.ID)), amountStyle(fmt.Sprint(r.Amount)),
+				categoryStyle(r.Category), noteStyle(r.Note), dateStyle(r.Date))
 			// fmt.Printf("%v\n", r)
 		}
 		lipgloss.Println(t.Render())

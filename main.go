@@ -9,23 +9,45 @@ import (
 	"expense-tracker/database"
 
 	"charm.land/huh/v2"
-)
+	"charm.land/lipgloss/v2"
 
-var action string
+	tea "charm.land/bubbletea/v2"
+	"charm.land/huh/v2/spinner"
+)
 
 func main() {
 	dbPath := "./store.db"
+	var db *sql.DB
 
-	err := cli.CreateStore(dbPath)
-	if err != nil {
-		log.Fatal(err)
+	styleSuccess := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Green)
+
+	actionInit := func() {
+		err := cli.CreateStore(dbPath)
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		dbInitialized, err := database.InitDB(dbPath)
+		db = dbInitialized
+
+		if err != nil {
+			log.Fatal(err)
+		}
 	}
 
-	db, err := database.InitDB(dbPath)
-	if err != nil {
-		log.Fatal(err)
+	if err := spinner.New().
+		Title("Initializing app...").
+		Action(actionInit).WithViewHook(func(v tea.View) tea.View {
+		v.ProgressBar = tea.NewProgressBar(tea.ProgressBarIndeterminate, 1)
+		return v
+	}).Run(); err != nil {
+		fmt.Println(err)
 	}
-	fmt.Println("DB connection made")
+
+	fmt.Println(styleSuccess.Render("DB connection made"))
+
+	s := styleSuccess.Foreground(lipgloss.Cyan).Underline(true)
+	fmt.Println(s.Render("Expense Tracker"))
 	defer db.Close()
 
 	runLoop(db)
