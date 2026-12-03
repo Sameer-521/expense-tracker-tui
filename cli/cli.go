@@ -12,6 +12,9 @@ import (
 	"expense-tracker/expenses"
 
 	"charm.land/huh/v2"
+
+	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/table"
 )
 
 func populateCategories() []huh.Option[string] {
@@ -126,9 +129,21 @@ func HandleViewExpenses(db *sql.DB) ([]database.Record, error) {
 		if err != nil {
 			return nil, err
 		}
-		for _, r := range records {
-			fmt.Printf("%v\n", r)
+
+		if len(records) == 0 {
+			return nil, errors.New("no records found")
 		}
+
+		s := lipgloss.NewStyle().Foreground(lipgloss.Color("240")).Render
+
+		t := table.New().Headers("ID", "Amount", "Category", "Note", "Date")
+
+		for _, r := range records {
+			t.Row(s(fmt.Sprint(r.ID)), s(fmt.Sprint(r.Amount)), s(r.Category), s(r.Note), s(r.Date))
+			// fmt.Printf("%v\n", r)
+		}
+		lipgloss.Println(t.Render())
+
 		return records, nil
 	}
 

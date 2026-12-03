@@ -21,6 +21,16 @@ type Record struct {
 	Date     string
 }
 
+func (r *Record) CoolString() string {
+	return fmt.Sprintf("ID: %d | Amount: %d | Category: %s | Note: '%s' | Date: %s",
+		r.ID, r.Amount, r.Category, r.Note, r.Date)
+}
+
+func (r *Record) String() string {
+	return fmt.Sprintf("%d %d %s '%s' %s",
+		r.ID, r.Amount, r.Category, r.Note, r.Date)
+}
+
 type DBRecord struct {
 	ID       int `db:"id"`
 	Amount   int `db:"amount"`
