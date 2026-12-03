@@ -32,6 +32,7 @@ func main() {
 }
 
 func runLoop(db *sql.DB) {
+	var action string
 	running := true
 
 	for running {

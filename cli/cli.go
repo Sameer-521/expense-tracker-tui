@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"expense-tracker/database"
 	"expense-tracker/expenses"
@@ -62,6 +63,7 @@ func HandleAdd(db *sql.DB) (int64, error) {
 				Prompt("₦ ").
 				Value(&dummyAmount).
 				Validate(func(s string) error {
+					s = strings.ReplaceAll(s, ",", "")
 					n, err := strconv.Atoi(s)
 					if err != nil {
 						return err

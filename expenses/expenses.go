@@ -13,7 +13,7 @@ type Entry struct {
 	Date     string
 }
 
-var AllowedCategories []string = []string{"food", "rent", "transport", "other"}
+var AllowedCategories []string = []string{"food", "bills", "transport", "other"}
 
 func (e *Entry) String() string {
 	return fmt.Sprintf("Amount: %d, Category: %s, Note: '%s', Date: %s", e.Amount, e.Category, e.Note, e.Date)
