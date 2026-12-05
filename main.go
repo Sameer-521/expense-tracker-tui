@@ -96,6 +96,10 @@ func runLoop(db *sql.DB) {
 				continue
 			}
 		case "summary":
+			err := cli.HandleSummary(db)
+			if err != nil {
+				fmt.Println(err)
+			}
 
 		case "clear":
 			fmt.Print("\033[H\033[2J")

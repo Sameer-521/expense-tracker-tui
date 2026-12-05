@@ -8,11 +8,13 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"expense-tracker/database"
 	"expense-tracker/expenses"
 
 	"charm.land/huh/v2"
+	date "cloud.google.com/go/civil"
 
 	"charm.land/lipgloss/v2"
 	"charm.land/lipgloss/v2/table"
@@ -197,6 +199,73 @@ func HandleViewExpenses(db *sql.DB) ([]database.Record, error) {
 	}
 
 	return nil, errors.New("action aborted by user")
+}
+
+func HandleSummary(db *sql.DB) error {
+	filter := make([]string, 0, len(categoryOptions))
+	confirm := true
+	timeFrame := ""
+
+	menu := huh.NewForm(
+		huh.NewGroup(
+			huh.NewMultiSelect[string]().
+				Title("Categories to include").
+				Options(categoryOptions...).
+				Value(&filter),
+
+			huh.NewInput().
+				Title("Time-frame").
+				Placeholder("[</>/<=/>= / = ] YYYY-MM-DD or '*'").
+				Validate(func(s string) error {
+					trimmed := strings.Trim(s, "<>= ")
+					if trimmed == "" {
+						return errors.New("date can not be empty")
+					}
+
+					if trimmed == "*" {
+						timeFrame = trimmed
+						return nil
+					}
+					_, err := date.ParseDate(trimmed)
+					if err != nil {
+						return err
+					}
+					timeFrame = s
+					return nil
+				}),
+
+			huh.NewConfirm().
+				Title("Are you sure?").
+				Affirmative("Yes!").
+				Negative("No.").
+				Value(&confirm),
+		),
+	).WithTheme(CustomTheme())
+
+	err := menu.Run()
+	if err != nil {
+		return err
+	}
+
+	if confirm {
+		filter = append(filter, timeFrame)
+		records, err := database.SelectAllRecords(db, filter, timeFrame)
+		if err != nil {
+			return err
+		}
+
+		if len(records) == 0 {
+			return errors.New("no records found")
+		}
+
+		// TODO: change this later!
+		for _, r := range records {
+			fmt.Println(r.CoolString())
+		}
+	}
+	fmt.Println(timeFrame)
+	fmt.Println(filter)
+	return nil
 }
 
 func CustomTheme() huh.Theme {
