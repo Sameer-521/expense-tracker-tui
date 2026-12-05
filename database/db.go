@@ -14,11 +14,12 @@ import (
 )
 
 type Record struct {
-	ID       int
-	Amount   int
-	Category string
-	Note     string
-	Date     string
+	ID        int
+	Amount    int
+	Category  string
+	Note      string
+	Date      string
+	CreatedAt string
 }
 
 func (r *Record) CoolString() string {
@@ -32,11 +33,12 @@ func (r *Record) String() string {
 }
 
 type DBRecord struct {
-	ID       int `db:"id"`
-	Amount   int `db:"amount"`
-	Category sql.NullString
-	Note     sql.NullString
-	Date     sql.NullString
+	ID        int `db:"id"`
+	Amount    int `db:"amount"`
+	Category  sql.NullString
+	Note      sql.NullString
+	Date      sql.NullString
+	CreatedAt sql.NullString
 }
 
 func (r *DBRecord) Convert() Record {
@@ -46,6 +48,7 @@ func (r *DBRecord) Convert() Record {
 		r.Category.String,
 		r.Note.String,
 		r.Date.String,
+		r.CreatedAt.String,
 	}
 
 	return record
@@ -64,8 +67,8 @@ func AddEntry(db *sql.DB, entry *expenses.Entry) (int64, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	query := `INSERT INTO expenses (amount, category, note) VALUES (?, ?, ?)`
-	result, err := db.ExecContext(ctx, query, entry.Amount, entry.Category, entry.Note)
+	query := `INSERT INTO expenses (amount, category, note, date) VALUES (?, ?, ?, ?)`
+	result, err := db.ExecContext(ctx, query, entry.Amount, entry.Category, entry.Note, entry.Date)
 	if err != nil {
 		return 0, err
 	}
@@ -135,7 +138,8 @@ func SelectAllFilterByCategory(db *sql.DB, filters []string) ([]Record, error) {
 	record := DBRecord{}
 
 	for rows.Next() {
-		err := rows.Scan(&record.ID, &record.Amount, &record.Category, &record.Note, &record.Date)
+		err := rows.Scan(&record.ID, &record.Amount, &record.Category,
+			&record.Note, &record.Date, &record.CreatedAt)
 		if err != nil {
 			return nil, err
 		}

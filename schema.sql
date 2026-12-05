@@ -1,7 +1,8 @@
 CREATE TABLE IF NOT EXISTS expenses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     amount INTEGER NOT NULL CHECK (amount > 0),
-    category TEXT NOT NULL,
+    category VARCHAR(30) NOT NULL,
     note TEXT NOT NULL DEFAULT '-',
-    date TEXT NOT NULL
+    date TEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

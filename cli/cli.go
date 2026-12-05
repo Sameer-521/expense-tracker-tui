@@ -64,9 +64,16 @@ func HandleAdd(db *sql.DB) (int64, error) {
 				Value(&dummyAmount).
 				Validate(func(s string) error {
 					s = strings.ReplaceAll(s, ",", "")
+					if s == "" {
+						return errors.New("amount cannot be empty")
+					}
 					n, err := strconv.Atoi(s)
 					if err != nil {
 						return err
+					}
+
+					if n <= 0 {
+						return errors.New("amount must be a non-zero positive value")
 					}
 
 					entry.Amount = n
@@ -86,6 +93,7 @@ func HandleAdd(db *sql.DB) (int64, error) {
 		),
 	).WithTheme(CustomTheme())
 
+	entry.Date = date.DateOf(time.Now()).String()
 	err := menu.Run()
 	if err != nil {
 		return 0, err
