@@ -112,31 +112,6 @@ func HandleAdd(db *sql.DB) (int64, error) {
 	return 0, errors.New("action aborted by user")
 }
 
-var (
-	headerStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#7AA2F7")).Bold(true).Align(lipgloss.Center)
-	iDColStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("#565F89"))
-	boaderStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#565F89"))
-
-	amountStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#9ECE6A")).Render
-	noteStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("#C0CAF5")).Render
-	dateStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("#737AA2")).Render
-)
-
-func categoryStyle(ct string) string {
-	switch ct {
-	case "food":
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#E0AF68")).Render(ct)
-	case "bills":
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#BB9AF7")).Render(ct)
-	case "transport":
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#7DCFFF")).Render(ct)
-	case "other":
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#FF9E64")).Render(ct)
-	default:
-		return lipgloss.NewStyle().Foreground(lipgloss.Color("#FFFFFF")).Render(ct)
-	}
-}
-
 func HandleViewExpenses(db *sql.DB) ([]database.Record, error) {
 	filter := make([]string, 0, len(categoryOptions))
 	confirm := true
@@ -247,38 +222,40 @@ func HandleSummary(db *sql.DB) error {
 		return err
 	}
 
-	if confirm {
-		filter = append(filter, timeFrame)
-		records, err := database.SelectAllRecords(db, filter, timeFrame)
-		if err != nil {
-			return err
-		}
+	if !confirm {
+		return errors.New("action aborted by user")
+	}
 
-		if len(records) == 0 {
-			return errors.New("no records found")
-		}
+	filter = append(filter, timeFrame)
+	records, err := database.SelectAllRecords(db, filter, timeFrame)
+	if err != nil {
+		return err
+	}
 
-		// TODO: change this later!
-		for _, r := range records {
-			fmt.Println(r.CoolString())
+	if len(records) == 0 {
+		return errors.New("no records found")
+	}
+
+	SummaryByCategory := make(map[string]expenses.CategorySummary)
+
+	for _, r := range records {
+		if _, ok := SummaryByCategory[r.Category]; ok {
+			s := SummaryByCategory[r.Category]
+			s.Total += r.Amount
+			s.NumOfEntries++
+			s.Average = float32(s.Total) / float32(s.NumOfEntries)
+
+			SummaryByCategory[r.Category] = s
+		} else {
+			SummaryByCategory[r.Category] = expenses.CategorySummary{
+				Category:     r.Category,
+				Total:        r.Amount,
+				NumOfEntries: 1,
+				Average:      float32(r.Amount),
+			}
 		}
 	}
-	fmt.Println(timeFrame)
-	fmt.Println(filter)
+	fmt.Println(SummaryByCategory)
+
 	return nil
-}
-
-func CustomTheme() huh.Theme {
-	return huh.ThemeFunc(func(isDark bool) *huh.Styles {
-		t := huh.ThemeCharm(false)
-
-		t.Focused.Base = t.Focused.Base.
-			Border(lipgloss.ThickBorder(), false, false, false, true).
-			BorderForeground(lipgloss.Color("#9ECE6A"))
-
-		t.Blurred.Base = t.Blurred.Base.
-			Border(lipgloss.NormalBorder(), false, false, false, true).
-			BorderForeground(lipgloss.Color("#3B4261"))
-		return t
-	})
 }

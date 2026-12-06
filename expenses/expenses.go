@@ -22,3 +22,10 @@ func (e *Entry) String() string {
 func IsAllowedCategory(category string) bool {
 	return slices.Contains(AllowedCategories, category)
 }
+
+type CategorySummary struct {
+	Category     string
+	Total        int
+	NumOfEntries int
+	Average      float32
+}
